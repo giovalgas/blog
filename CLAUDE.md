@@ -75,6 +75,13 @@ outro idioma. Toda query de conteúdo filtra `lang` e `!draft` e ordena por data
 Só quatro coisas carregam JS: `LangToggle` e `CvPane` (`client:idle`), `Typewriter` e
 `ScrollCue` (`client:visible`). Orçamento da spec: ~15kb gzip somados, fora o runtime do React.
 
+`ReviewMode` (`client:only`) só existe no `astro dev`: o Post.astro o monta atrás de
+`import.meta.env.DEV`, e o plugin `plugins/rehype-source-lines.mjs`, ligado só no dev, marca cada
+bloco do post com `data-line`, a linha dele no `.md`/`.mdx`. No navegador dá para comentar um
+bloco pelo `+` da margem ou um trecho selecionado; os comentários ficam no `localStorage` e o
+painel `review` gera um prompt com arquivo, linha, trecho e comentário para colar no Claude.
+Em produção a página não carrega a ilha nem tem os `data-line`.
+
 ### Estilo
 
 Tailwind 4 via `@tailwindcss/vite`, sem `tailwind.config.js`. Os tokens vivem no bloco
