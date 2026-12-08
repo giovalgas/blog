@@ -2,6 +2,9 @@ import mdx from "@astrojs/mdx";
 import react from "@astrojs/react";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import rehypeSourceLines from "./plugins/rehype-source-lines.mjs";
+
+const reviewMode = process.argv.includes("dev");
 
 const codeFrame = {
   name: "code-frame",
@@ -45,6 +48,7 @@ export default defineConfig({
   trailingSlash: "ignore",
   integrations: [react(), mdx()],
   markdown: {
+    rehypePlugins: reviewMode ? [rehypeSourceLines] : [],
     shikiConfig: {
       theme: "catppuccin-mocha",
       wrap: false,

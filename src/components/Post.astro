@@ -2,6 +2,7 @@
 import CommandLink from "@/components/CommandLink.astro";
 import Footer from "@/components/Footer.astro";
 import Prompt from "@/components/Prompt.astro";
+import ReviewMode from "@/components/islands/ReviewMode";
 import { type Lang, isoDate, postPath, readingTime, ui } from "@/i18n/ui";
 import Base from "@/layouts/Base.astro";
 import { type CollectionEntry, getCollection, render } from "astro:content";
@@ -47,7 +48,7 @@ const card =
   <main class="shell pt-[88px]">
     <CommandLink command={t.post.backCommand} href={t.blog} />
 
-    <article class="mt-14 max-w-[68ch] animate-fade-up">
+    <article class="mt-14 animate-fade-up">
       <Prompt command={`cat ${file}`} class="mb-[30px]" />
 
       <h1
@@ -68,8 +69,14 @@ const card =
     </article>
 
     {
+      import.meta.env.DEV && entry.filePath && (
+        <ReviewMode client:only="react" filePath={entry.filePath} title={entry.data.title} />
+      )
+    }
+
+    {
       (older || newer) && (
-        <nav class="mt-[88px] grid max-w-[68ch] gap-6 border-t-[0.5px] border-surface0 pt-7 desk:grid-cols-2">
+        <nav class="mt-[88px] grid max-w-[78ch] gap-6 border-t-[0.5px] border-surface0 pt-7 desk:grid-cols-2">
           <div>
             {older && (
               <a href={postPath(lang, older.data.slug)} class={card}>

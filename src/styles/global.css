@@ -170,7 +170,7 @@
   }
 
   .post-body {
-    margin-top: 40px;
+    margin-top: 32px;
     font-size: 15px;
     line-height: 1.7;
     color: var(--color-text);
@@ -178,7 +178,8 @@
   }
 
   .post-body > * {
-    margin-top: 28px;
+    max-width: 78ch;
+    margin-top: 20px;
   }
 
   .post-body > :first-child {
@@ -195,22 +196,132 @@
 
   @media (min-width: 720px) {
     .post-body {
-      margin-top: 44px;
+      margin-top: 36px;
       font-size: 16px;
     }
 
     .post-body > * {
-      margin-top: 32px;
+      margin-top: 22px;
     }
 
     .post-body > h2 {
-      margin-top: 52px;
+      margin-top: 48px;
       font-size: 19px;
     }
   }
 
   .post-body > h2 + p {
-    margin-top: 18px;
+    margin-top: 12px;
+  }
+
+  .post-body > .post-figure,
+  .post-body > .code-frame,
+  .post-body > pre {
+    max-width: none;
+  }
+
+  .post-body > .post-figure {
+    margin-top: 32px;
+    margin-bottom: 12px;
+  }
+
+  .post-figure video,
+  .post-figure img {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 0.5px solid var(--color-surface0);
+    border-radius: 6px;
+  }
+
+  .post-figure figcaption {
+    margin-top: 10px;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--color-overlay0);
+  }
+
+  .post-diagram-canvas {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    padding: 20px;
+    border: 0.5px solid var(--color-surface0);
+    border-radius: 6px;
+    background-color: var(--color-crust);
+  }
+
+  .diagram {
+    display: block;
+    width: 100%;
+    min-width: 640px;
+    height: auto;
+    font-family: var(--font-mono);
+  }
+
+  .diagram-box {
+    fill: var(--color-base);
+    stroke: var(--color-surface1);
+    stroke-width: 1;
+  }
+
+  .diagram-box-accent {
+    stroke: var(--color-peach);
+  }
+
+  .diagram-box-dashed {
+    stroke-dasharray: 4 4;
+  }
+
+  .diagram-title {
+    font-size: 14px;
+    font-weight: 500;
+    fill: var(--color-text);
+  }
+
+  .diagram-label {
+    font-size: 13px;
+    fill: var(--color-subtext0);
+  }
+
+  .diagram-muted {
+    font-size: 12px;
+    fill: var(--color-overlay0);
+  }
+
+  .diagram-line {
+    fill: none;
+    stroke: var(--color-overlay0);
+    stroke-width: 1;
+  }
+
+  .diagram-line-dashed {
+    stroke-dasharray: 4 4;
+  }
+
+  .diagram-divider {
+    stroke: var(--color-surface0);
+    stroke-dasharray: 2 4;
+  }
+
+  .diagram-arrowhead {
+    fill: var(--color-overlay0);
+  }
+
+  .post-body > ul {
+    padding-left: 20px;
+    list-style: none;
+  }
+
+  .post-body > ul > li {
+    position: relative;
+    margin-top: 8px;
+  }
+
+  .post-body > ul > li::before {
+    content: "-";
+    position: absolute;
+    left: -20px;
+    color: var(--color-overlay0);
   }
 
   .post-body > blockquote {
@@ -311,5 +422,87 @@
 
   html {
     scroll-behavior: auto;
+  }
+}
+
+@layer components {
+  .review-mode .post-body [data-line] {
+    margin-inline: -8px;
+    padding-inline: 8px;
+    border-radius: 3px;
+    transition: background-color 0.14s ease;
+  }
+
+  .review-mode .post-body [data-line].review-marked {
+    background-color: color-mix(in srgb, var(--color-peach) 7%, transparent);
+  }
+
+  .review-mode .post-body [data-line].review-active {
+    background-color: color-mix(in srgb, var(--color-peach) 12%, transparent);
+  }
+
+  .post-body > .review-anchor,
+  .review-anchor {
+    max-width: 78ch;
+    margin-top: 0;
+  }
+
+  .review-thread {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+  }
+
+  .review-card {
+    padding: 10px 12px;
+    border: 0.5px solid var(--color-surface0);
+    border-left: 2px solid var(--color-peach);
+    border-radius: 5px;
+    background-color: var(--color-crust);
+  }
+
+  .review-quote {
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.5;
+    color: var(--color-overlay0);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .review-gutter {
+    position: absolute;
+    z-index: 35;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 5px;
+    background-color: var(--color-surface0);
+    font-size: 14px;
+    color: var(--color-subtext0);
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .review-gutter:hover {
+    background-color: var(--color-surface1);
+    color: var(--color-peach);
+  }
+
+  .review-selection {
+    position: absolute;
+    z-index: 35;
+    padding: 4px 10px;
+    border: 0.5px solid var(--color-surface1);
+    border-radius: 5px;
+    background-color: var(--color-crust);
+    font-size: 12px;
+    color: var(--color-text);
+  }
+
+  .review-selection:hover {
+    color: var(--color-peach);
   }
 }

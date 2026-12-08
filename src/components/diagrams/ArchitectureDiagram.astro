@@ -1,0 +1,72 @@
+---
+const { lang = "pt" } = Astro.props;
+const en: Record<string, string> = {
+  "O app SwiftUI conversa com o daemon muxd por um socket Unix com protobuf; o muxd é dono dos shells, do estado, das rotinas e fala com o pop, o OpenRig e os hooks do Claude": "The SwiftUI app talks to the muxd daemon over a Unix socket with protobuf; muxd owns the shells, the state and the routines, and talks to pop, OpenRig and the Claude hooks",
+  "SwiftUI, só desenha": "SwiftUI, only draws",
+  "libghostty-vt renderiza": "libghostty-vt renders",
+  "pode fechar, travar, atualizar": "can quit, crash, update",
+  "daemon em Rust, dono de tudo": "Rust daemon, owns it all",
+  "libghostty-vt guarda a tela": "libghostty-vt keeps screens",
+  "LaunchAgent, sobe no login": "LaunchAgent, starts at login",
+  "socket Unix · protobuf": "Unix socket · protobuf",
+  "rpc + eventos": "rpc + events",
+  "pty por sessão": "a pty per session",
+  "rotinas": "routines",
+  "hooks do Claude": "Claude hooks",
+  "estado do agente": "agent state",
+  "issues, filas, seats": "issues, queues, seats"
+};
+const t = (text: string) => (lang === "en" ? (en[text] ?? text) : text);
+---
+<svg viewBox="0 0 880 300" role="img" aria-labelledby="architecture-title" class="diagram">
+  <title id="architecture-title">{t("O app SwiftUI conversa com o daemon muxd por um socket Unix com protobuf; o muxd é dono dos shells, do estado, das rotinas e fala com o pop, o OpenRig e os hooks do Claude")}</title>
+  <defs>
+    <marker id="architecture-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="diagram-arrowhead"></path>
+    </marker>
+  </defs>
+
+  <rect x="20" y="30" width="260" height="120" rx="6" class="diagram-box"></rect>
+  <text x="40" y="62" class="diagram-title">PopIDE.app</text>
+  <text x="40" y="86" class="diagram-label">{t("SwiftUI, só desenha")}</text>
+  <text x="40" y="108" class="diagram-label">{t("libghostty-vt renderiza")}</text>
+  <text x="40" y="130" class="diagram-muted">{t("pode fechar, travar, atualizar")}</text>
+
+  <rect x="580" y="30" width="280" height="120" rx="6" class="diagram-box diagram-box-accent"></rect>
+  <text x="600" y="62" class="diagram-title">muxd</text>
+  <text x="600" y="86" class="diagram-label">{t("daemon em Rust, dono de tudo")}</text>
+  <text x="600" y="108" class="diagram-label">{t("libghostty-vt guarda a tela")}</text>
+  <text x="600" y="130" class="diagram-muted">{t("LaunchAgent, sobe no login")}</text>
+
+  <line x1="290" y1="90" x2="570" y2="90" class="diagram-line" marker-start="url(#architecture-arrow)" marker-end="url(#architecture-arrow)"></line>
+  <text x="430" y="78" text-anchor="middle" class="diagram-label">{t("socket Unix · protobuf")}</text>
+  <text x="430" y="110" text-anchor="middle" class="diagram-muted">{t("rpc + eventos")}</text>
+
+  <g class="diagram-small">
+    <rect x="20" y="210" width="156" height="60" rx="6" class="diagram-box"></rect>
+    <text x="98" y="236" text-anchor="middle" class="diagram-label">shells</text>
+    <text x="98" y="256" text-anchor="middle" class="diagram-muted">{t("pty por sessão")}</text>
+
+    <rect x="191" y="210" width="156" height="60" rx="6" class="diagram-box"></rect>
+    <text x="269" y="236" text-anchor="middle" class="diagram-label">state.db</text>
+    <text x="269" y="256" text-anchor="middle" class="diagram-muted">layout, scrollback</text>
+
+    <rect x="362" y="210" width="156" height="60" rx="6" class="diagram-box"></rect>
+    <text x="440" y="236" text-anchor="middle" class="diagram-label">{t("rotinas")}</text>
+    <text x="440" y="256" text-anchor="middle" class="diagram-muted">cron + gate</text>
+
+    <rect x="533" y="210" width="156" height="60" rx="6" class="diagram-box"></rect>
+    <text x="611" y="236" text-anchor="middle" class="diagram-label">pop + OpenRig</text>
+    <text x="611" y="256" text-anchor="middle" class="diagram-muted">{t("issues, filas, seats")}</text>
+
+    <rect x="704" y="210" width="156" height="60" rx="6" class="diagram-box"></rect>
+    <text x="782" y="236" text-anchor="middle" class="diagram-label">{t("hooks do Claude")}</text>
+    <text x="782" y="256" text-anchor="middle" class="diagram-muted">{t("estado do agente")}</text>
+  </g>
+
+  <path d="M720 150 V180 H98 V204" class="diagram-line" marker-end="url(#architecture-arrow)"></path>
+  <path d="M269 180 V204" class="diagram-line" marker-end="url(#architecture-arrow)"></path>
+  <path d="M440 180 V204" class="diagram-line" marker-end="url(#architecture-arrow)"></path>
+  <path d="M611 180 V204" class="diagram-line" marker-end="url(#architecture-arrow)"></path>
+  <path d="M720 180 H782 V204" class="diagram-line" marker-end="url(#architecture-arrow)"></path>
+</svg>
