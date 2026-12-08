@@ -1,0 +1,13 @@
+---
+interface Props {
+  caption?: string;
+  "data-line"?: string;
+}
+
+const { caption, "data-line": sourceLine } = Astro.props;
+---
+
+<figure class="post-figure post-diagram" data-line={sourceLine}>
+  <div class="post-diagram-canvas"><slot /></div>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>

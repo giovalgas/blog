@@ -1,0 +1,187 @@
+---
+title: "Construí minha própria IDE para trabalhar com agentes"
+date: 2026-12-08
+lang: pt
+slug: construi-minha-propria-ide
+translationKey: pop-ide
+tag: ferramentas
+readingMinutes: 14
+draft: false
+---
+
+import Diagram from "@/components/Diagram.astro";
+import Figure from "@/components/Figure.astro";
+import ArchitectureDiagram from "@/components/diagrams/ArchitectureDiagram.astro";
+import BacklogFlowDiagram from "@/components/diagrams/BacklogFlowDiagram.astro";
+import PlanWorkDiagram from "@/components/diagrams/PlanWorkDiagram.astro";
+import home from "@/assets/blog/pop-ide/home.png";
+import popIssue from "@/assets/blog/pop-ide/pop-issue.png";
+import routines from "@/assets/blog/pop-ide/routines.png";
+import services from "@/assets/blog/pop-ide/services.png";
+import seatsTimeline from "@/assets/blog/pop-ide/seats-timeline.png";
+import popQuestion from "@/assets/blog/pop-ide/pop-question.png";
+
+A Anthropic publicou há pouco um texto com uma ideia que não sai da minha cabeça: se o modelo já consegue executar quase qualquer coisa que a gente pede, o gargalo passou a ser o tamanho do que a gente pede. Mandar para a IA a mesma tarefa que eu faria na mão, só que mais rápido, desperdiça o modelo. A pergunta certa agora é o que eu não tentaria fazer se ainda tivesse que escrever cada linha.
+
+Para mim a resposta foi uma IDE. Passo o dia com vários Claudes abertos: um planeja uma feature, outro implementa, outro revisa um PR, e eu fico pulando entre eles para responder pergunta e aprovar coisa. Parei de procurar a ferramenta certa e comecei o Pop IDE, um multiplexer com cara de IDE feito para esse jeito de trabalhar.
+
+Faz menos de duas semanas que comecei a trabalhar nele de verdade, e ele já tem 148 pull requests mergeados. Uso o Pop IDE o dia inteiro, e quase nenhuma dessas linhas foi digitada por mim. Esse texto conta o que aprendi construindo a ferramenta e como funciona o fluxo com IA que a construiu.
+
+<figure class="post-figure">
+  <video src="/blog/pop-ide/pop-ide.mp4" poster="/blog/pop-ide/pop-ide-poster.jpg" autoplay muted loop playsinline controls aria-label="Vídeo de 64 segundos passando pela Home, pelo gerente abrindo uma issue, pela aprovação do plan com o design, pelo plan inteiro, pelas telas do design, pelos seats e subagents, pelo painel Services, pelas abas do review e pelas rotinas do Pop IDE"></video>
+  <figcaption>64 segundos de Pop IDE, com dados de mentira. Tem som, é só ativar.</figcaption>
+</figure>
+
+## Testei de tudo antes de construir
+
+Antes de escrever uma linha eu testei quase tudo que apareceu.
+
+Comecei no tmux, como todo mundo. Ele resolve sessão e split, mas não sabe nada sobre agente: um Claude esperando resposta é igual a um shell parado.
+
+Fui para o [Herdr](https://github.com/herdrdev/herdr) com o plugin [herdr-plus](https://github.com/cloudmanic/herdr-plus) e montei um monte de quick actions em cima dele: abrir um Claude escrevendo o plano de uma feature, outro executando esse plano, outro revisando o que saiu, e subir os serviços de um repo com um panel por serviço.
+
+Depois testei o [Orca](https://github.com/stablyai/orca) e o [Maestri](https://themaestri.app). Cada um resolvia um pedaço, mas nenhum resolvia o meu fluxo inteiro, e eu acabava com a mesma coleção de scripts em volta. Voltei para o Herdr, que pelo menos eu já sabia estender.
+
+O problema nunca foi uma feature faltando. Os multiplexers do mercado tratam o agente como mais um processo dentro de um pane, e meu trabalho gira em torno de issue, plan, agentes trabalhando e PR. Essas coisas moravam em lugares diferentes, e nenhuma ferramenta sabia de nenhuma delas. Nenhuma ferramenta pronta ia ser construída em volta do meu pipeline, então construí a minha.
+
+## A arquitetura em duas metades
+
+O Pop IDE tem duas partes. O `muxd` é um daemon em Rust, dono das sessões de terminal, do estado e de tudo que fala com o mundo lá fora. O app é SwiftUI e só desenha. Por enquanto ele é só para macOS, mas a ideia é levar para outras plataformas também, e essa separação deixa isso possível. Os dois conversam por um socket Unix com um contrato em protobuf.
+
+<Diagram caption="O app só desenha. Tudo que precisa sobreviver mora no muxd.">
+  <ArchitectureDiagram />
+</Diagram>
+
+Essa separação foi a primeira decisão e a que mais pagou. O app pode fechar, travar ou ser atualizado, e os shells continuam vivos no daemon. Quando o app volta, ele pede a tela e o scrollback de cada sessão e redesenha.
+
+Escrever um emulador de terminal do zero estava fora de questão. Usei o [libghostty-vt](https://mitchellh.com/writing/libghostty-is-coming), a parte do [Ghostty](https://ghostty.org) que interpreta as sequências de escape e mantém o estado da tela, como XCFramework pré-compilado. O daemon linka a lib para guardar o estado de cada sessão, e o app usa a mesma lib para renderizar. Depois entrou o suporte aos protocolos do kitty, porque o Claude Code e metade das TUIs modernas dependem deles para teclado e imagem.
+
+## Do backlog ao PR
+
+O fluxo mora no `pop`, a CLI do Pop IDE, que comecei em agosto e que hoje é meu hub de trabalho. Ele separa duas coisas que eu misturava: guardar o que tenho para fazer e fazer.
+
+Guardar é rápido: uma descrição solta vira issue, e uma issue de outro repositório entra como espelho. Tudo cai no banco SQLite do `pop` e forma meu backlog. Nenhum agente começa a programar aí. É só o lugar onde as tarefas ficam até eu decidir o que fazer com elas.
+
+<Diagram caption="Guardar e fazer são etapas separadas. Do backlog, cada issue vai para a heavy ou para a light.">
+  <BacklogFlowDiagram />
+</Diagram>
+
+## Spec-driven: plan e execução
+
+O desenvolvimento de verdade começa no plan, e segue spec-driven development: nenhuma feature com algum peso vai para um agente como prompt solto. A issue vira uma spec, e só a spec aprovada vira código.
+
+A spec é uma change do OpenSpec. A proposta diz o que muda e por quê, o design registra as decisões, e o `tasks.md` quebra o trabalho em tasks pequenas. Quando a issue mexe em tela, a spec ganha também uma parte de design: telas de alta fidelidade, interativas, feitas com os componentes reais do app e dados de exemplo, que eu navego e comento antes de qualquer código. Quem escreve é um planner rodando no modelo mais capaz que tenho. No fim ele classifica cada task: `opus` para o que é complexo, `sonnet` para o que está bem especificado. Isso decide qual modelo vai executar cada pedaço.
+
+Eu leio o plan e o design na própria IDE e respondo `aprovar` ou `ajustar`. Essa é a parte em que eu mais trabalho, e é de propósito. Quando o plan está bom, o work quase sempre sai certo. Quando dá errado, o problema raramente é o código. É uma decisão que ficou em aberto no plan e um builder resolveu do jeito dele.
+
+<Figure
+  src={popIssue}
+  alt="Issue 212 na fase de plan, com o plan nas versões original e ajuste 1 e, embaixo, o design com três telas do modo review"
+  caption="O plan esperando minha aprovação, com o design ao lado quando a issue mexe em tela. Cada ajuste vira uma versão nova do plan e do design, e dá para comparar com a original."
+/>
+
+Com o plan aprovado, a issue vai para a execução: a `pop-line-heavy`, uma linha de agentes rodando no OpenRig.
+
+<Diagram caption="No plan eu decido o que vai ser feito. Na execução os agentes fazem, e as perguntas passam pelo decisor antes de chegar em mim.">
+  <PlanWorkDiagram />
+</Diagram>
+
+Cada feature vira um PR por repo que ela toca, e a change é arquivada nesse mesmo PR, com as specs do repo sincronizadas. Dá para ler a história do projeto inteira pelo `git log`, com o porquê de cada decisão junto.
+
+## Nem toda feature precisa de plan
+
+Escrever proposta, design e tasks para trocar um texto de botão é desperdício. Por isso existem duas linhas.
+
+A heavy é para o que tem decisão a tomar: arquitetura, contrato novo entre módulos, migração, integração, mais de um repo com algo em aberto. Ela passa por um plan, pela minha aprovação, e só depois é executada por orchestrator, builders e reviewers.
+
+A light é para o que já está decidido: issue pequena, recorte fechado, sem decisão de arquitetura. Ela não tem change, spec, aprovação de plan nem orchestrator. Um builder por repo implementa e roda o portão de qualidade do projeto (lint, typecheck e build), um reviewer lê o diff inteiro antes do PR, e o pr-writer valida e abre o PR.
+
+A light tem um caminho de escape. Se o builder esbarra em decisão de arquitetura, migração de schema, contrato novo ou um repo que a issue não lista, ele não improvisa. Pergunta se segue ou se a issue volta para a heavy. Voltando, o plan reaproveita a branch e o worktree que já existem.
+
+## A linha de agentes
+
+Na heavy, cada papel é um seat separado. Um orchestrator mantém a fila de tasks, builders implementam cada pedaço no próprio worktree, um reviewer confere a seção antes do commit, um code-reviewer lê o diff inteiro no fim, um ci-runner roda a validação e um pr-writer abre o PR. Dentro de cada seat, o Claude ainda despacha subagents para tasks e portões de qualidade, e a IDE mostra tudo numa linha do tempo.
+
+<Figure
+  src={seatsTimeline}
+  alt="Issue 215 em work com três seats trabalhando e a linha do tempo de seats e subagents dos últimos 30 minutos"
+  caption="Orchestrator, builder e reviewer trabalhando na mesma issue, cada um com os subagents que despachou."
+/>
+
+Fora da issue ficam dois seats que não morrem: o lead, que conversa com o GitHub, e o decisor. O decisor foi a melhor ideia do fluxo inteiro. Ele funciona como um middle manager entre mim e os agentes. Os agentes fazem muita pergunta, e a maioria eu responderia olhando o plan. As perguntas vão primeiro para ele, que responde o que dá para responder pelo contexto da issue, do código e das decisões anteriores. Para mim só sobe o que é irreversível, muda o escopo, sai do repo ou pede exceção a uma regra.
+
+<Figure
+  src={popQuestion}
+  alt="Issue 216 parada na resposta ao decisor, com o cartão da pergunta, três opções e o botão Responder"
+  caption="Quando a pergunta sobe, ela vira um cartão com as opções que o decisor já levantou."
+/>
+
+## O workspace de review
+
+Quando a linha termina, sobra a parte que continua sendo minha: ler o que os agentes fizeram antes de mandar para a ship. Revisar PR de agente no GitHub não escala. São três ou quatro PRs por issue, espalhados em repos diferentes, e a aba de arquivos alterados não diz o que importa olhar primeiro.
+
+Por isso cada entrega ganha um workspace de review. Ele abre com uma tab só, sem terminal. O dashboard fica à esquerda e um Claude de review fica à direita, numa sessão própria, dentro dos worktrees da entrega. O dashboard abre vazio, e o agent vai preenchendo as abas enquanto lê o código: Merge, Código, Contratos, Estrutura, Fluxo e Evidências. Cada aba é uma seção que ele publica no daemon, e o daemon valida o formato. Se algo vem errado, volta apontando o campo exato, e o agent corrige sozinho.
+
+<figure class="post-figure">
+  <video src="/blog/pop-ide/review-abas.mp4" poster="/blog/pop-ide/review-abas-poster.jpg" autoplay muted loop playsinline controls aria-label="Vídeo do workspace de review da issue 209 passando pelas abas Merge, Contratos, Estrutura, Fluxo e Evidências, com o agent de review à direita"></video>
+  <figcaption>O dashboard aba por aba: merge, contratos, estrutura, fluxo e evidências. À direita, o agent que preencheu cada uma.</figcaption>
+</figure>
+
+Os pedidos de ajuste caem numa bandeja. Quando eu mando a rodada, o agent aplica cada item nos worktrees, commita, dá push na branch de cada PR e responde item por item.
+
+## Services
+
+Uma coisa que eu sentia falta do IntelliJ era a aba Services: todos os serviços do projeto numa lista, cada um com seu log, e um clique para subir ou derrubar. No terminal isso vira cinco abas, cada uma com um comando que eu tenho que lembrar.
+
+No Pop IDE, cada repo tem uma pasta `.pop` dizendo quais serviços existem, de quem cada um depende e quando ele está pronto. O daemon sobe na ordem certa, monta o env pelo envault sem escrever `.env` em disco e mantém os processos de pé mesmo com o app fechado. O painel fica embaixo do workspace, com os serviços agrupados à esquerda e o log de cada um numa aba.
+
+<Figure
+  src={services}
+  alt="Painel Services do Pop IDE com postgres, redis, API, Worker SQS e Web rodando, agrupados em Infra, Backend e Frontend, e o log do postgres aberto"
+  caption="O painel Services: os serviços do repo por grupo e o log de cada um numa aba."
+/>
+
+## Always-on
+
+A outra metade do fluxo é que ele não depende de mim estar olhando. O daemon sobe no login como LaunchAgent, com ou sem o app aberto, e várias coisas rodam em cima dele sem ninguém pedir.
+
+**Rotinas.** São tarefas agendadas que o daemon dispara sozinho. Uma rotina pode ser um script ou um Claude com um prompt. A `heartbeat-light`, por exemplo, procura issue simples e manda para a linha light sem eu pedir. Se o Mac estava desligado na hora marcada, ela roda quando o daemon volta.
+
+<Figure
+  src={routines}
+  alt="Workspace Routines com a rotina backlog-github selecionada: cron, prompt, permissões e histórico de execuções"
+  caption="Uma rotina que lê as issues dos meus repos três vezes por dia e joga os pedidos novos no backlog."
+/>
+
+O efeito prático é que eu volto do almoço e tem trabalho andado. Issue simples que entrou de manhã já virou PR. O que precisa de mim está numa lista só, na home da IDE.
+
+Além disso, a IDE junta num lugar só as partes que só fazem sentido para mim:
+
+- Tarefas com template: escolho a issue, e ele cria o worktree, a branch e um workspace com as abas que aquele tipo de tarefa precisa.
+- A tela Pop, com a issue, o trilho de fases, o plan em Markdown e os agentes que estão trabalhando nela.
+- Um dashboard de review com o diff, os contratos e o fluxo de cada PR, e um agente do lado para perguntar.
+- Uma home com o que tenho para fazer no dia, as reuniões, os reviews pendentes e o que está pronto para ir para produção.
+
+<Figure
+  src={home}
+  alt="Home do Pop IDE com os itens do dia à esquerda e, à direita, reuniões, rotinas, specs e reviews"
+  caption="A Home: o backlog do dia à esquerda; reuniões, rotinas, specs esperando por mim e reviews à direita."
+/>
+
+Nada disso é difícil isolado. O valor está em tudo estar no mesmo processo, com o mesmo estado, a um atalho de distância.
+
+## O que aprendi
+
+**Separar daemon e interface desde o primeiro dia.** Todo o resto ficou mais fácil por causa disso: persistência, atualização, rotinas rodando com o app fechado, testes do daemon sem abrir janela.
+
+**A spec é o produto.** Passei a gastar meu tempo no plan e quase nenhum no diff. Revisar uma proposta de duas páginas é mais rápido e pega mais erro do que revisar mil linhas de Swift.
+
+**Agente não conserta o que não vê.** A tela Pop só ficou igual ao protótipo depois que eu criei um design kit em HTML com os componentes reais do app e passei a aprovar o design antes do código. Antes disso, cada tela levava várias rodadas de ajuste de espaçamento.
+
+**Construir a própria ferramenta compensa quando você é o único usuário.** Não preciso de configuração para casos que não tenho, nem de compatibilidade com o fluxo de ninguém. Cada atalho é um que eu uso. Isso só é viável porque o custo de escrever código caiu tanto, e é exatamente o tipo de ideia que eu nem consideraria há um ano.
+
+## O que ainda falta
+
+O Pop IDE só roda em macOS, depende de um monte de coisa que só existe na minha máquina e não está pronto para outra pessoa usar.
+
+Mesmo assim, é o ambiente em que mais gosto de trabalhar hoje. Ele mostra o que está acontecendo, me chama quando precisa de mim e trabalha sozinho no resto do tempo.

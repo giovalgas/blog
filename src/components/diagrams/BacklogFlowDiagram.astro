@@ -1,0 +1,72 @@
+---
+const { lang = "pt" } = Astro.props;
+const en: Record<string, string> = {
+  "Ideias soltas e issues de outros repositórios viram tarefas no backlog; dali a issue vai para a heavy, com plan, aprovação e execução, ou para a light, sem spec; as duas terminam em PR": "Loose ideas and issues from other repositories become tasks in the backlog; from there an issue goes to heavy, with plan, approval and execution, or to light, with no spec; both end in a PR",
+  "guardar": "capture",
+  "fazer": "do",
+  "ideia solta": "loose idea",
+  "issue de fora": "outside issue",
+  "SQLite do pop": "pop's SQLite",
+  "heavy · precisa de decisão": "heavy · needs decisions",
+  "você": "you",
+  "aprova": "approves",
+  "execução": "execution",
+  "light · já está decidido": "light · already decided",
+  "sem spec · builder, reviewer, pr-writer": "no spec · builder, reviewer, pr-writer",
+  "por repo": "per repo"
+};
+const t = (text: string) => (lang === "en" ? (en[text] ?? text) : text);
+---
+<svg viewBox="0 0 900 290" role="img" aria-labelledby="backlog-flow-title" class="diagram">
+  <title id="backlog-flow-title">{t("Ideias soltas e issues de outros repositórios viram tarefas no backlog; dali a issue vai para a heavy, com plan, aprovação e execução, ou para a light, sem spec; as duas terminam em PR")}</title>
+  <defs>
+    <marker id="backlog-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="diagram-arrowhead"></path>
+    </marker>
+  </defs>
+
+  <text x="20" y="22" class="diagram-muted">{t("guardar")}</text>
+  <text x="380" y="22" class="diagram-muted">{t("fazer")}</text>
+  <line x1="350" y1="10" x2="350" y2="280" class="diagram-divider"></line>
+
+  <rect x="20" y="115" width="140" height="60" rx="6" class="diagram-box"></rect>
+  <text x="90" y="141" text-anchor="middle" class="diagram-label">{t("ideia solta")}</text>
+  <text x="90" y="161" text-anchor="middle" class="diagram-label">{t("issue de fora")}</text>
+
+  <rect x="190" y="115" width="130" height="60" rx="6" class="diagram-box"></rect>
+  <text x="255" y="141" text-anchor="middle" class="diagram-title">backlog</text>
+  <text x="255" y="161" text-anchor="middle" class="diagram-muted">{t("SQLite do pop")}</text>
+
+  <line x1="160" y1="145" x2="184" y2="145" class="diagram-line" marker-end="url(#backlog-flow-arrow)"></line>
+
+  <text x="380" y="52" class="diagram-muted">{t("heavy · precisa de decisão")}</text>
+  <rect x="380" y="62" width="110" height="56" rx="6" class="diagram-box diagram-box-accent"></rect>
+  <text x="435" y="86" text-anchor="middle" class="diagram-title">plan</text>
+  <text x="435" y="106" text-anchor="middle" class="diagram-muted">spec</text>
+
+  <rect x="510" y="62" width="110" height="56" rx="6" class="diagram-box"></rect>
+  <text x="565" y="86" text-anchor="middle" class="diagram-label">{t("você")}</text>
+  <text x="565" y="106" text-anchor="middle" class="diagram-muted">{t("aprova")}</text>
+
+  <rect x="640" y="62" width="110" height="56" rx="6" class="diagram-box diagram-box-accent"></rect>
+  <text x="695" y="86" text-anchor="middle" class="diagram-title">{t("execução")}</text>
+  <text x="695" y="106" text-anchor="middle" class="diagram-muted">seats</text>
+
+  <line x1="490" y1="90" x2="504" y2="90" class="diagram-line" marker-end="url(#backlog-flow-arrow)"></line>
+  <line x1="620" y1="90" x2="634" y2="90" class="diagram-line" marker-end="url(#backlog-flow-arrow)"></line>
+
+  <text x="380" y="198" class="diagram-muted">{t("light · já está decidido")}</text>
+  <rect x="380" y="208" width="370" height="56" rx="6" class="diagram-box"></rect>
+  <text x="565" y="232" text-anchor="middle" class="diagram-title">light</text>
+  <text x="565" y="252" text-anchor="middle" class="diagram-muted">{t("sem spec · builder, reviewer, pr-writer")}</text>
+
+  <path d="M320 145 H335 V90 H374" class="diagram-line" marker-end="url(#backlog-flow-arrow)"></path>
+  <path d="M335 145 V236 H374" class="diagram-line" marker-end="url(#backlog-flow-arrow)"></path>
+
+  <rect x="780" y="115" width="100" height="60" rx="6" class="diagram-box"></rect>
+  <text x="830" y="141" text-anchor="middle" class="diagram-title">PR</text>
+  <text x="830" y="161" text-anchor="middle" class="diagram-muted">{t("por repo")}</text>
+
+  <path d="M750 90 H765 V145 H774" class="diagram-line" marker-end="url(#backlog-flow-arrow)"></path>
+  <path d="M750 236 H765 V145" class="diagram-line"></path>
+</svg>
